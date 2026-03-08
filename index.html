@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Для любимой сестренки ✨</title>
+    <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --gold-bright: #fff9d1;
+            --gold-main: #d4af37;
+            --gold-deep: #b8860b;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            overflow: hidden;
+            background: #0a0104;
+            display: flex; justify-content: center; align-items: center;
+            font-family: 'Georgia', serif;
+        }
+
+        #bg-layer {
+            position: absolute; width: 100%; height: 100%;
+            background: radial-gradient(circle at center, #3a0815 0%, #0a0104 100%);
+            z-index: 0;
+        }
+
+        #garden {
+            position: absolute; width: 100%; height: 100%;
+            pointer-events: none; z-index: 10;
+            transition: opacity 0.8s;
+        }
+        .decor-item {
+            position: absolute; 
+            filter: drop-shadow(0 0 20px rgba(212, 175, 55, 0.5));
+            animation: sway 7s infinite ease-in-out alternate;
+        }
+        .d-tl { top: -10px; left: -10px; font-size: clamp(60px, 15vw, 100px); }
+        .d-tr { top: -10px; right: -10px; font-size: clamp(60px, 15vw, 100px); }
+        .d-bl { bottom: -10px; left: -10px; font-size: clamp(60px, 15vw, 100px); }
+        .d-br { bottom: -10px; right: -10px; font-size: clamp(60px, 15vw, 100px); }
+        @keyframes sway { from { transform: rotate(-10deg); } to { transform: rotate(10deg); } }
+
+        .text-container {
+            position: relative;
+            z-index: 100;
+            width: 90%;
+            max-width: 1000px;
+            text-align: center;
+            transition: opacity 1s;
+        }
+
+        #greeting-text {
+            font-family: 'Great Vibes', cursive;
+            font-size: clamp(30px, 7vw, 80px);
+            font-weight: bold;
+            background: linear-gradient(to bottom, var(--gold-bright), var(--gold-main) 50%, var(--gold-deep));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 12px rgba(212, 175, 55, 0.5));
+            line-height: 1.3;
+            word-wrap: break-word;
+        }
+
+        canvas {
+            position: absolute; top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 50; pointer-events: none;
+        }
+
+        .bg-part { 
+            position: absolute; pointer-events: none; 
+            animation: drop-anim linear forwards; z-index: 5; 
+        }
+        @keyframes drop-anim {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="bg-layer"></div>
+
+    <div id="garden">
+        <div class="decor-item d-tl">🌸</div>
+        <div class="decor-item d-tr">🌺</div>
+        <div class="decor-item d-bl">🌷</div>
+        <div class="decor-item d-br">🌹</div>
+    </div>
+
+    <div class="text-container" id="ui-box">
+        <div id="greeting-text">Доброе утро, Сестричка</div>
+    </div>
+
+    <canvas id="fireCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('fireCanvas');
+        const ctx = canvas.getContext('2d');
+        const textElement = document.getElementById('greeting-text');
+        const uiBox = document.getElementById('ui-box');
+        const garden = document.getElementById('garden');
+
+        const phrases = [
+            "Доброе утро, Сестричка",
+            "Пусть в твоей душе всегда цветет весна",
+            "Пусть каждый день будет полон солнца и улыбок",
+            "Оставайся такой же чудесной и вдохновляющей",
+            "Ты заслуживаешь самого огромного счастья",
+            "С 8 марта, моя любимая, единственная и неповторимая Сестричка!"
+        ];
+
+        let w, h, currentIdx = 0, fwParticles = [], isFireworkTime = false;
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+
+        class Particle {
+            constructor(x, y, char, isFinal = false) {
+                this.x = x; this.y = y; this.char = char;
+                const angle = Math.random() * Math.PI * 2;
+                const speed = isFinal ? (Math.random() * 18 + 4) : (Math.random() * 12 + 5);
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.g = 0.15; this.f = 0.94;
+                this.alpha = 1;
+                this.life = isFinal ? 0.005 : (Math.random() * 0.01 + 0.01);
+                this.size = isFinal ? 15 : 35;
+            }
+            update() {
+                this.vx *= this.f; this.vy *= this.f; this.vy += this.g;
+                this.x += this.vx; this.y += this.vy; this.alpha -= this.life;
+            }
+            draw() {
+                ctx.globalAlpha = this.alpha;
+                ctx.font = `${this.size}px serif`;
+                ctx.fillText(this.char, this.x, this.y);
+            }
+        }
+
+        function createExplosion(x, y, type) {
+            let icons = type === 'toys' ? ['🧸','🎁','🎈','🪁'] : type === 'hearts' ? ['💖','💝','✨','💎'] : type === 'flowers' ? ['🌸','🌹','🌷','🌼'] : ['✨','🌟','🟡','💫'];
+            const count = type === 'final' ? 150 : 70;
+            for(let i=0; i<count; i++) fwParticles.push(new Particle(x, y, icons[Math.floor(Math.random()*icons.length)], type === 'final'));
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, w, h);
+            fwParticles.forEach((p, i) => { p.update(); p.draw(); if(p.alpha <= 0) fwParticles.splice(i, 1); });
+            requestAnimationFrame(render);
+        }
+        render();
+
+        async function launchShow() {
+            isFireworkTime = true;
+            uiBox.style.opacity = 0;
+            garden.style.opacity = 0;
+
+            // Каскад салютов перед финальным текстом
+            setTimeout(() => createExplosion(w*0.3, h*0.4, 'toys'), 500);
+            setTimeout(() => createExplosion(w*0.7, h*0.5, 'toys'), 1200);
+            setTimeout(() => createExplosion(w*0.5, h*0.3, 'hearts'), 2500);
+            setTimeout(() => createExplosion(w*0.2, h*0.6, 'hearts'), 3200);
+            setTimeout(() => createExplosion(w*0.8, h*0.4, 'flowers'), 4500);
+            setTimeout(() => createExplosion(w*0.4, h*0.5, 'flowers'), 5500);
+            
+            // Гранд-финал (несколько залпов одновременно)
+            setTimeout(() => {
+                createExplosion(w*0.5, h*0.4, 'final');
+                createExplosion(w*0.2, h*0.3, 'final');
+                createExplosion(w*0.8, h*0.3, 'final');
+            }, 7500);
+
+            setTimeout(() => {
+                garden.style.opacity = 1;
+                textElement.innerText = phrases[phrases.length - 1];
+                uiBox.style.opacity = 1;
+                setTimeout(fullRestart, 8000); // Даем больше времени почитать финал
+            }, 9500);
+        }
+
+        function fullRestart() {
+            uiBox.style.opacity = 0;
+            setTimeout(() => {
+                currentIdx = 0; isFireworkTime = false;
+                textElement.innerText = phrases[0];
+                uiBox.style.opacity = 1;
+                startFlow();
+            }, 1500);
+        }
+
+        function step() {
+            if(currentIdx < phrases.length - 2) {
+                currentIdx++;
+                uiBox.style.opacity = 0;
+                setTimeout(() => {
+                    textElement.innerText = phrases[currentIdx];
+                    uiBox.style.opacity = 1;
+                    if(currentIdx === phrases.length - 2) {
+                        setTimeout(launchShow, 5000);
+                    } else {
+                        setTimeout(step, 5000);
+                    }
+                }, 1000);
+            }
+        }
+
+        function startFlow() {
+            setTimeout(step, 5000); 
+        }
+
+        startFlow();
+
+        setInterval(() => {
+            if(isFireworkTime) return;
+            const p = document.createElement('div');
+            p.className = 'bg-part';
+            p.innerHTML = ['🌸', '🌹', '🌷', '💖'][Math.floor(Math.random()*4)];
+            p.style.left = Math.random() * 100 + 'vw';
+            p.style.top = '-50px';
+            p.style.fontSize = '24px';
+            p.style.animationDuration = Math.random() * 3 + 6 + 's';
+            document.body.appendChild(p);
+            setTimeout(() => p.remove(), 9000);
+        }, 600);
+    </script>
+</body>
+</html>
